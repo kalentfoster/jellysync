@@ -165,6 +165,12 @@ object SyncEngine {
             }
         }
 
+        // Posters first (small), so queued items show artwork straight away
+        for (item in plan.wanted) {
+            if (shouldStop()) break
+            Store.get(item.id)?.let { fetchPoster(api, it) }
+        }
+
         // 3. Download what's missing, in priority order
         val queue = plan.wanted.mapNotNull { Store.get(it.id) }
             .filter { it.status != DownloadStatus.DONE || !File(it.filePath).exists() }
