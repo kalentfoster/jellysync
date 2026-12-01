@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="jellysync_background">#FF101014</color>
+    <color name="ic_launcher_background">#FF6B3FA0</color>
+
+    <style name="Theme.JellySync" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/jellysync_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <style name="Theme.JellySync.Player" parent="android:Theme.Material.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@android:color/black</item>
+    </style>
+</resources>

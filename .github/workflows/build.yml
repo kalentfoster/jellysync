@@ -1,0 +1,68 @@
+name: Build APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Build
+        id: build
+        continue-on-error: true
+        run: |
+          chmod +x gradlew
+          set -o pipefail
+          ./gradlew assembleRelease --console=plain --stacktrace 2>&1 | tee build.log
+
+      - name: Publish build status (log + APK) to the ci-status branch
+        if: always()
+        run: |
+          mkdir -p status
+          cp build.log status/build.log || true
+          grep -nE "^e: |error:|What went wrong|FAILURE|Could not resolve|> " build.log | head -300 > status/errors.txt || true
+          echo "${{ steps.build.outcome }}" > status/STATUS
+          echo "${{ github.sha }}" > status/SHA
+          echo "${{ github.run_number }}" > status/RUN
+          if [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk status/jellysync.apk
+          fi
+          cd status
+          git init -q
+          git config user.name "jellysync-ci"
+          git config user.email "ci@users.noreply.github.com"
+          git checkout -q -b ci-status
+          git add -A
+          git commit -q -m "Build ${{ github.run_number }}: ${{ steps.build.outcome }} (${{ github.sha }})"
+          git push -f -q "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" ci-status
+
+      - name: Create release with the APK
+        if: steps.build.outcome == 'success'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "build-${{ github.run_number }}" status/jellysync.apk \
+            --title "JellySync build ${{ github.run_number }}" \
+            --notes "Built from ${{ github.sha }}. Download jellysync.apk on the tablet to install or update."
+
+      - name: Fail the job if the build failed
+        if: steps.build.outcome != 'success'
+        run: exit 1
