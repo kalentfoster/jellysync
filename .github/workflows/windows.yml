@@ -59,9 +59,12 @@ jobs:
           if [ -f out/JellySync-Setup.exe ]; then
             size=$(stat -c%s out/JellySync-Setup.exe)
             echo "$size" > status/SIZE
-            if [ "$size" -lt 95000000 ]; then cp out/JellySync-Setup.exe status/; fi
+            sha256sum out/JellySync-Setup.exe | cut -d' ' -f1 > status/SHA256
+            # GitHub refuses files over 100 MB, so ship it in parts
+            split -b 45m -d out/JellySync-Setup.exe status/JellySync-Setup.exe.part-
           fi
           du -sh publish 2>/dev/null > status/PUBLISH_SIZE || true
+          (du -sh publish/* 2>/dev/null | sort -h | tail -25; echo; find publish -maxdepth 3 -type d -name "*vlc*" -o -maxdepth 4 -type d -name "plugins" | head; echo; du -sh publish/libvlc/* publish/libvlc/*/plugins/* 2>/dev/null | sort -h | tail -40) > status/SIZES || true
           cd status
           git init -q
           git config user.name "jellysync-ci"
