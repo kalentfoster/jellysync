@@ -1,0 +1,52 @@
+2:> Task :app:preBuild UP-TO-DATE
+3:> Task :app:preReleaseBuild UP-TO-DATE
+4:> Task :app:mergeReleaseJniLibFolders
+5:> Task :app:mergeReleaseNativeLibs
+6:> Task :app:checkReleaseDuplicateClasses
+8:> Task :app:stripReleaseDebugSymbols
+11:> Task :app:buildKotlinToolingMetadata
+12:> Task :app:extractReleaseNativeSymbolTables FROM-CACHE
+13:> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+14:> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+15:> Task :app:generateReleaseBuildConfig
+16:> Task :app:generateReleaseResValues FROM-CACHE
+17:> Task :app:checkReleaseAarMetadata
+18:> Task :app:mapReleaseSourceSetPaths
+19:> Task :app:generateReleaseResources FROM-CACHE
+20:> Task :app:mergeReleaseResources FROM-CACHE
+21:> Task :app:packageReleaseResources FROM-CACHE
+22:> Task :app:parseReleaseLocalResources FROM-CACHE
+23:> Task :app:createReleaseCompatibleScreenManifests
+24:> Task :app:extractDeepLinksRelease FROM-CACHE
+25:> Task :app:processReleaseMainManifest
+26:> Task :app:processReleaseManifest
+27:> Task :app:javaPreCompileRelease FROM-CACHE
+28:> Task :app:desugarReleaseFileDependencies FROM-CACHE
+29:> Task :app:processReleaseManifestForPackage
+30:> Task :app:mergeReleaseStartupProfile
+31:> Task :app:mergeExtDexRelease FROM-CACHE
+32:> Task :app:mergeReleaseArtProfile
+33:> Task :app:mergeReleaseShaders
+34:> Task :app:compileReleaseShaders NO-SOURCE
+35:> Task :app:generateReleaseAssets UP-TO-DATE
+36:> Task :app:mergeReleaseAssets
+37:> Task :app:compressReleaseAssets FROM-CACHE
+38:> Task :app:processReleaseResources
+39:> Task :app:extractReleaseVersionControlInfo
+40:> Task :app:collectReleaseDependencies
+41:> Task :app:sdkReleaseDependencyData
+42:> Task :app:optimizeReleaseResources
+43:> Task :app:validateSigningRelease
+44:> Task :app:writeReleaseAppMetadata
+45:> Task :app:writeReleaseSigningConfigVersions
+46:> Task :app:compileReleaseKotlin
+47:> Task :app:compileReleaseJavaWithJavac
+48:> Task :app:dexBuilderRelease
+49:> Task :app:mergeReleaseGlobalSynthetics FROM-CACHE
+50:> Task :app:processReleaseJavaRes
+51:> Task :app:mergeReleaseJavaResource
+52:> Task :app:mergeDexRelease
+53:> Task :app:compileReleaseArtProfile
+54:> Task :app:packageRelease
+55:> Task :app:createReleaseApkListingFileRedirect
+56:> Task :app:assembleRelease
