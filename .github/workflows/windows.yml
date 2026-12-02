@@ -35,6 +35,13 @@ jobs:
           dotnet publish windows/JellySync/JellySync.csproj -c Release -r win-x64 --self-contained true -p:Version=$ver -o publish 2>&1 | Tee-Object -FilePath build.log
           if ($LASTEXITCODE -ne 0) { exit 1 }
 
+          # Only the 64-bit VLC engine is needed, and not its streaming/GUI/scripting plugins.
+          Remove-Item -Recurse -Force -ErrorAction SilentlyContinue publish/libvlc/win-x86
+          foreach ($p in @("gui", "lua", "visualization", "stream_out", "access_output", "services_discovery", "control")) {
+            Remove-Item -Recurse -Force -ErrorAction SilentlyContinue "publish/libvlc/win-x64/plugins/$p"
+          }
+          Get-ChildItem publish -Recurse -Filter *.pdb | Remove-Item -Force -ErrorAction SilentlyContinue
+
           $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           if (-not (Test-Path $iscc)) {
             choco install innosetup -y --no-progress | Out-Null
