@@ -113,8 +113,17 @@ object Store {
     }
 
     fun deleteFiles(d: Download) {
-        File(d.filePath).delete()
+        val file = File(d.filePath)
+        file.delete()
         File(d.filePath + ".part").delete()
+        // Tidy up empty "Season 01" and show folders on a drive
+        val season = file.parentFile
+        if (d.isEpisode && season != null && season.name.startsWith("Season ")) {
+            if (season.list()?.isEmpty() == true && season.delete()) {
+                val show = season.parentFile
+                if (show != null && show.list()?.isEmpty() == true) show.delete()
+            }
+        }
     }
 
     // ---- watch progress ----
@@ -157,7 +166,9 @@ object Store {
     /** Storage areas this app can write to without extra permissions (main storage, SD card). */
     fun storageRoots(): List<File> = app.getExternalFilesDirs(null).filterNotNull()
 
+    /** Where new downloads go: a picked folder (USB drive…) or the app's own storage. */
     fun downloadDir(): File {
+        Prefs.customFolder?.let { return File(it) }
         val custom = Prefs.storageRoot?.let { File(it) }
         val root = if (custom != null && (custom.exists() || custom.mkdirs())) {
             custom
@@ -165,6 +176,14 @@ object Store {
             app.getExternalFilesDir(null) ?: app.filesDir
         }
         return File(root, "media").also { it.mkdirs() }
+    }
+
+    /** False when a picked folder's drive is unplugged (or no longer writable). */
+    fun downloadDirAvailable(): Boolean {
+        val custom = Prefs.customFolder ?: return true
+        val dir = File(custom)
+        if (!dir.exists()) dir.mkdirs() // only succeeds if the drive is mounted
+        return dir.isDirectory && dir.canWrite()
     }
 
     fun freeBytes(dir: File): Long = try {

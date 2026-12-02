@@ -7,6 +7,7 @@ import com.jellysync.data.Download
 import com.jellysync.data.DownloadStatus
 import com.jellysync.data.LastSync
 import com.jellysync.data.Prefs
+import com.jellysync.data.StorageAccess
 import com.jellysync.data.Store
 import com.jellysync.data.SyncState
 import kotlinx.coroutines.CoroutineScope
@@ -117,6 +118,15 @@ object SyncEngine {
             return LastSync(now, "Lost connection to the server", false)
         }
 
+        // If downloads go to a drive that's unplugged, change nothing.
+        if (!Store.downloadDirAvailable()) {
+            return LastSync(
+                now,
+                "Download folder isn't available. Is the drive plugged in? Nothing was changed.",
+                false,
+            )
+        }
+
         report(SyncState(true, "Working out what to download…"))
         val plan = try {
             SyncPlanner.build(api, userId)
@@ -140,6 +150,7 @@ object SyncEngine {
 
         // 2. Add new items, refresh details of existing ones
         val dir = Store.downloadDir()
+        val dirPrefix = dir.absolutePath + File.separator
         for (item in plan.wanted) {
             val existing = Store.get(item.id)
             if (existing == null) {
@@ -150,8 +161,16 @@ object SyncEngine {
             val replacedOnServer = existing.status == DownloadStatus.DONE && item.sizeBytes > 0 &&
                 File(existing.filePath).let { it.exists() && it.length() != item.sizeBytes }
             if (replacedOnServer) Store.deleteFiles(existing)
+            // Nothing on disk yet (or its drive is gone) and it lives outside the current
+            // download folder: move it to the current folder, e.g. after picking a new drive.
+            val moveToCurrentFolder = !existing.filePath.startsWith(dirPrefix) &&
+                !File(existing.filePath).exists() && !File(existing.filePath + ".part").exists()
+            val newPath = if (moveToCurrentFolder) pathFor(item, dir) else existing.filePath
+            val adopted = moveToCurrentFolder && isComplete(newPath, item.sizeBytes)
+            val restart = replacedOnServer || (moveToCurrentFolder && !adopted)
             Store.update(item.id) { d ->
                 d.copy(
+                    filePath = newPath,
                     name = item.name,
                     overview = item.overview,
                     runTimeTicks = if (item.runTimeTicks > 0) item.runTimeTicks else d.runTimeTicks,
@@ -159,8 +178,16 @@ object SyncEngine {
                     mediaSourceId = item.mediaSourceId ?: d.mediaSourceId,
                     positionTicks = if (keepLocalProgress) d.positionTicks else item.positionTicks,
                     played = if (keepLocalProgress) d.played else item.played,
-                    status = if (replacedOnServer) DownloadStatus.QUEUED else d.status,
-                    bytesDone = if (replacedOnServer) 0L else d.bytesDone,
+                    status = when {
+                        adopted -> DownloadStatus.DONE
+                        restart -> DownloadStatus.QUEUED
+                        else -> d.status
+                    },
+                    bytesDone = when {
+                        adopted -> item.sizeBytes
+                        restart -> 0L
+                        else -> d.bytesDone
+                    },
                 )
             }
         }
@@ -186,6 +213,7 @@ object SyncEngine {
             report(SyncState(true, "Downloading ${index + 1} of ${queue.size}", label, 0f))
 
             val target = File(d.filePath)
+            target.parentFile?.mkdirs() // so the free-space check below has a real folder to look at
             val partBytes = File(d.filePath + ".part").let { if (it.exists()) it.length() else 0L }
             val needed = (d.sizeBytes - partBytes).coerceAtLeast(0L)
             val free = Store.freeBytes(target.parentFile ?: dir)
@@ -246,7 +274,16 @@ object SyncEngine {
         )
     }
 
-    private fun newDownload(item: RemoteItem, dir: File): Download = Download(
+    private fun newDownload(item: RemoteItem, dir: File): Download {
+        val path = pathFor(item, dir)
+        val complete = isComplete(path, item.sizeBytes)
+        return buildDownload(item, path).copy(
+            status = if (complete) DownloadStatus.DONE else DownloadStatus.QUEUED,
+            bytesDone = if (complete) item.sizeBytes else 0L,
+        )
+    }
+
+    private fun buildDownload(item: RemoteItem, path: String): Download = Download(
         id = item.id,
         type = item.type,
         name = item.name,
@@ -259,11 +296,32 @@ object SyncEngine {
         runTimeTicks = item.runTimeTicks,
         sizeBytes = item.sizeBytes,
         mediaSourceId = item.mediaSourceId,
-        filePath = File(dir, "${item.id}.${item.extension}").absolutePath,
+        filePath = path,
         posterPath = File(Store.postersDir, "${item.seriesId ?: item.id}.jpg").absolutePath,
         positionTicks = item.positionTicks,
         played = item.played,
     )
+
+    /**
+     * Readable location like Movies/Title (Year).mkv. Never reuses a name that another
+     * download, or a file JellySync didn't create, already has.
+     */
+    private fun pathFor(item: RemoteItem, dir: File): String {
+        var file = File(dir, StorageAccess.relativePath(item))
+        val takenByOther = Store.downloads.value.any { it.id != item.id && it.filePath == file.absolutePath }
+        val sameFileAlreadyThere = isComplete(file.absolutePath, item.sizeBytes)
+        if (takenByOther || (file.exists() && !sameFileAlreadyThere)) {
+            val parent = file.parentFile ?: dir
+            file = File(parent, "${file.nameWithoutExtension} [${item.id.take(8)}].${item.extension}")
+        }
+        return file.absolutePath
+    }
+
+    /** A file of exactly the expected size is already there (e.g. from an earlier sync to this drive). */
+    private fun isComplete(path: String, size: Long): Boolean {
+        val f = File(path)
+        return size > 0 && f.isFile && f.length() == size
+    }
 
     private suspend fun reachable(api: JellyfinClient): Boolean = try {
         api.publicInfo()

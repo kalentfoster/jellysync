@@ -7,6 +7,8 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -40,7 +42,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.jellysync.BuildConfig
+import com.jellysync.data.FolderResult
 import com.jellysync.data.Prefs
+import com.jellysync.data.StorageAccess
 import com.jellysync.data.Store
 import com.jellysync.sync.SyncScheduler
 import java.io.File
@@ -55,6 +59,21 @@ fun SettingsScreen(onSignedOut: () -> Unit) {
     var storageRoot by remember { mutableStateOf(Prefs.storageRoot) }
     var confirmSignOut by remember { mutableStateOf(false) }
     val roots = remember { Store.storageRoots() }
+    var customFolder by remember { mutableStateOf(Prefs.customFolder) }
+    var storageMessage by remember { mutableStateOf<String?>(null) }
+    var askAllFilesAccess by remember { mutableStateOf(false) }
+    val folderPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            when (val result = StorageAccess.folderFromTree(context, uri)) {
+                is FolderResult.Ok -> {
+                    Prefs.customFolder = result.path
+                    customFolder = result.path
+                    storageMessage = null
+                }
+                is FolderResult.Error -> storageMessage = result.message
+            }
+        }
+    }
 
     // Re-check permissions when coming back from system settings
     var batteryExempt by remember { mutableStateOf(false) }
@@ -130,45 +149,58 @@ fun SettingsScreen(onSignedOut: () -> Unit) {
                         format = { if (it == 0) "No limit" else "$it GB" },
                     )
                 }
-                if (roots.size > 1) {
-                    HorizontalDivider()
-                    Text("Save new downloads to", style = MaterialTheme.typography.titleMedium)
-                    roots.forEachIndexed { index, root ->
-                        val selected = (storageRoot ?: roots.first().absolutePath) == root.absolutePath
-                        val removable = try {
-                            Environment.isExternalStorageRemovable(root)
-                        } catch (e: Exception) {
-                            index > 0
-                        }
-                        Row(
-                            Modifier.fillMaxWidth().clickable {
-                                storageRoot = root.absolutePath
-                                Prefs.storageRoot = if (index == 0) null else root.absolutePath
-                            },
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            RadioButton(selected = selected, onClick = null)
-                            Column(Modifier.padding(start = 8.dp)) {
-                                Text(if (removable) "SD card" else "Tablet storage")
-                                Text(
-                                    "${formatBytes(Store.freeBytes(root))} free",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+                HorizontalDivider()
+                Text("Save new downloads to", style = MaterialTheme.typography.titleMedium)
+                roots.forEachIndexed { index, root ->
+                    val selected = customFolder == null &&
+                        (storageRoot ?: roots.first().absolutePath) == root.absolutePath
+                    val removable = try {
+                        Environment.isExternalStorageRemovable(root)
+                    } catch (e: Exception) {
+                        index > 0
                     }
-                    Text(
-                        "Existing downloads stay where they are.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                } else {
-                    Text(
-                        "${formatBytes(Store.freeBytes(File(roots.firstOrNull()?.absolutePath ?: context.filesDir.absolutePath)))} free on this tablet",
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    StorageChoice(
+                        selected = selected,
+                        title = if (removable) "SD card" else "Tablet storage",
+                        detail = "${formatBytes(Store.freeBytes(root))} free",
+                        onClick = {
+                            customFolder = null
+                            Prefs.customFolder = null
+                            storageRoot = root.absolutePath
+                            Prefs.storageRoot = if (index == 0) null else root.absolutePath
+                        },
                     )
                 }
+                val folder = customFolder
+                if (folder != null) {
+                    val connected = File(folder).isDirectory
+                    StorageChoice(
+                        selected = true,
+                        title = StorageAccess.describeVolume(context, folder),
+                        detail = if (connected) {
+                            "$folder · ${formatBytes(Store.freeBytes(File(folder)))} free"
+                        } else {
+                            "$folder · not connected"
+                        },
+                        onClick = {},
+                    )
+                }
+                OutlinedButton(onClick = {
+                    storageMessage = null
+                    when {
+                        !StorageAccess.supportsCustomFolders ->
+                            storageMessage = "Saving to a USB drive needs Android 11 or newer."
+                        !StorageAccess.hasAllFilesAccess() -> askAllFilesAccess = true
+                        else -> folderPicker.launch(null)
+                    }
+                }) { Text("Choose a folder or USB drive…") }
+                Text(
+                    "New downloads go to the selected place, in Movies and TV folders. Files already downloaded stay where they are. If the drive is unplugged when a sync runs, nothing is changed.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val sm = storageMessage
+                if (sm != null) Text(sm, color = MaterialTheme.colorScheme.error)
             }
         }
 
@@ -215,6 +247,30 @@ fun SettingsScreen(onSignedOut: () -> Unit) {
         }
     }
 
+    if (askAllFilesAccess) {
+        AlertDialog(
+            onDismissRequest = { askAllFilesAccess = false },
+            title = { Text("Allow access to drives") },
+            text = {
+                Text(
+                    "To save to a USB drive, Android needs \"All files access\" turned on for JellySync. " +
+                        "Turn it on, come back, then tap Choose a folder again.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    askAllFilesAccess = false
+                    try {
+                        context.startActivity(StorageAccess.allFilesAccessIntent(context))
+                    } catch (e: Exception) {
+                        context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
+                    }
+                }) { Text("Open settings") }
+            },
+            dismissButton = { TextButton(onClick = { askAllFilesAccess = false }) { Text("Cancel") } },
+        )
+    }
+
     if (confirmSignOut) {
         AlertDialog(
             onDismissRequest = { confirmSignOut = false },
@@ -230,5 +286,23 @@ fun SettingsScreen(onSignedOut: () -> Unit) {
             },
             dismissButton = { TextButton(onClick = { confirmSignOut = false }) { Text("Cancel") } },
         )
+    }
+}
+
+@Composable
+private fun StorageChoice(selected: Boolean, title: String, detail: String, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = null)
+        Column(Modifier.padding(start = 8.dp)) {
+            Text(title)
+            Text(
+                detail,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }

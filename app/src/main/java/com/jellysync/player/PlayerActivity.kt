@@ -55,7 +55,7 @@ class PlayerActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val first = intent.getStringExtra(EXTRA_ID)?.let { Store.get(it) }
         if (first == null || !File(first.filePath).exists()) {
-            Toast.makeText(this, "That download isn't available", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "That file isn't available. If it's on a drive, plug the drive in.", Toast.LENGTH_LONG).show()
             finish()
             return
         }

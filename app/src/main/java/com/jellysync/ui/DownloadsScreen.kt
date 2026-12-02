@@ -258,7 +258,10 @@ private fun Poster(path: String?, modifier: Modifier) {
 private fun StatusLine(d: Download) {
     when (d.status) {
         DownloadStatus.DONE -> {
-            if (d.played) {
+            val present = File(d.filePath).exists()
+            if (!present) {
+                Text("File not found. Is the drive plugged in?", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            } else if (d.played) {
                 Text("Watched · removed at next sync", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             } else if (d.positionTicks > 0) {
                 LinearProgressIndicator(

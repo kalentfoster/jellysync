@@ -85,6 +85,10 @@ object Prefs {
     var storageRoot: String?
         get() = sp.getString("storage_root", null)
         set(v) = sp.edit().putString("storage_root", v).apply()
+    /** A folder the user picked (e.g. on a USB drive). Takes priority over storageRoot. */
+    var customFolder: String?
+        get() = sp.getString("custom_folder", null)
+        set(v) = sp.edit().putString("custom_folder", v).apply()
 
     // Last sync
     var lastSyncTime: Long
