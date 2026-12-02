@@ -1,0 +1,7 @@
+5:Using Inno Setup at C:\Program Files (x86)\Inno Setup 6\ISCC.exe
+6:Inno Setup 6 Command-Line Compiler
+12:Compiler engine version: Inno Setup 6.7.1
+16:   Reading file: C:\Program Files (x86)\Inno Setup 6\ISPPBuiltins.iss
+47:   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+51:   Reading file: C:\Program Files (x86)\Inno Setup 6\Default.isl
+346:   Compressing: D:\a\jellysync\jellysync\windows\..\publish\libvlc\win-x64\lua\http\dialogs\error_window.html

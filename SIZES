@@ -1,0 +1,30 @@
+1.3M	publish/mscordaccore_amd64_amd64_8.0.3426.52217.dll
+1.4M	publish/System.Windows.Controls.Ribbon.dll
+1.4M	publish/System.Xaml.dll
+1.5M	publish/System.Drawing.Common.dll
+1.5M	publish/System.Text.Json.dll
+1.6M	publish/ReachFramework.dll
+1.7M	publish/System.Net.Http.dll
+1.7M	publish/clrjit.dll
+1.9M	publish/wpfgfx_cor3.dll
+2.0M	publish/System.Private.DataContractSerialization.dll
+2.0M	publish/System.Security.Cryptography.dll
+2.2M	publish/WindowsBase.dll
+2.3M	publish/Microsoft.DiaSymReader.Native.amd64.dll
+2.8M	publish/System.Data.Common.dll
+2.9M	publish/System.Windows.Forms.Primitives.dll
+3.6M	publish/System.Linq.Expressions.dll
+4.6M	publish/D3DCompiler_47_cor3.dll
+4.8M	publish/coreclr.dll
+5.4M	publish/System.Windows.Forms.Design.dll
+7.7M	publish/System.Private.Xml.dll
+8.2M	publish/PresentationCore.dll
+13M	publish/System.Private.CoreLib.dll
+13M	publish/System.Windows.Forms.dll
+16M	publish/PresentationFramework.dll
+91M	publish/libvlc
+
+publish/libvlc
+publish/libvlc/win-x64/plugins
+
+91M	publish/libvlc/win-x64
