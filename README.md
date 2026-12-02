@@ -1,6 +1,6 @@
 # JellySync
 
-An Android tablet app that keeps your Jellyfin media ready to watch offline:
+Android tablet and Windows apps that keep your Jellyfin media ready to watch offline:
 
 - **Movies:** the newest N unwatched movies added to your server
 - **TV:** the next X unwatched episodes of every show you're watching (Jellyfin's Next Up), plus any shows you pin
@@ -40,3 +40,15 @@ Open the project in Android Studio (JDK 17), or run `./gradlew assembleRelease`.
 ## CI status
 
 The workflow also force-pushes a `ci-status` branch with `STATUS`, `errors.txt`, `build.log`, and the APK from the latest build.
+
+## Windows
+
+The `windows/` folder holds JellySync for Windows (.NET 8 WPF + VLC player). Every push that changes it builds `JellySync-Setup.exe` (Releases → `windows-N`).
+
+- Installs per user, no admin prompt; lives in the system tray
+- **Settings → Download folder** can point at any folder, including an external drive. Files are saved as `Movies\Title (Year).mkv` and `TV\Show\Season 01\Show - S01E02 - Title.mkv`
+- Nightly sync runs through Windows Task Scheduler ("JellySync Nightly"): it can wake the PC, runs as soon as the PC is next on if it missed the time, and can skip while on battery
+- If the download folder's drive isn't connected, the sync changes nothing
+- Data and a log file live in `%LOCALAPPDATA%\JellySync`
+
+The tablet app can also save to a USB-C drive: Settings → Storage → **Choose a folder or USB drive…** (Android 11+, asks for "All files access").

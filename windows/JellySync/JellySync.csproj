@@ -1,0 +1,41 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>JellySync</AssemblyName>
+    <RootNamespace>JellySync</RootNamespace>
+    <StartupObject>JellySync.Program</StartupObject>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <ApplicationIcon>jellysync.ico</ApplicationIcon>
+    <Version>0.1.0</Version>
+    <Product>JellySync</Product>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Leave out VLC plugins a player doesn't need, to keep the installer small -->
+    <VlcWindowsX64ExcludeFiles>plugins\gui\%2A;plugins\lua\%2A;plugins\visualization\%2A;plugins\stream_out\%2A;plugins\access_output\%2A;plugins\services_discovery\%2A;plugins\control\%2A</VlcWindowsX64ExcludeFiles>
+    <VlcWindowsX86ExcludeFiles>%2A</VlcWindowsX86ExcludeFiles>
+  </PropertyGroup>
+
+  <!-- WPF and WinForms both define Application, Button, etc. Only WPF is imported globally;
+       WinForms is used by its full name for the tray icon. -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="LibVLCSharp.WPF" Version="3.9.4" />
+    <PackageReference Include="VideoLAN.LibVLC.Windows" Version="3.0.21" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="jellysync.ico" />
+  </ItemGroup>
+
+</Project>
