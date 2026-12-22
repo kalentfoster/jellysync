@@ -1,0 +1,52 @@
+14:> Task :app:preBuild UP-TO-DATE
+15:> Task :app:preReleaseBuild UP-TO-DATE
+16:> Task :app:mergeReleaseJniLibFolders
+17:> Task :app:mergeReleaseNativeLibs
+18:> Task :app:checkReleaseDuplicateClasses
+19:> Task :app:buildKotlinToolingMetadata
+20:> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+22:> Task :app:stripReleaseDebugSymbols
+25:> Task :app:generateReleaseBuildConfig
+26:> Task :app:extractReleaseNativeSymbolTables
+27:> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+28:> Task :app:generateReleaseResValues
+29:> Task :app:checkReleaseAarMetadata
+30:> Task :app:mapReleaseSourceSetPaths
+31:> Task :app:generateReleaseResources
+32:> Task :app:packageReleaseResources
+33:> Task :app:createReleaseCompatibleScreenManifests
+34:> Task :app:extractDeepLinksRelease
+35:> Task :app:parseReleaseLocalResources
+36:> Task :app:mergeReleaseResources
+37:> Task :app:processReleaseMainManifest
+38:> Task :app:processReleaseManifest
+39:> Task :app:javaPreCompileRelease
+40:> Task :app:desugarReleaseFileDependencies
+41:> Task :app:mergeReleaseStartupProfile
+42:> Task :app:processReleaseManifestForPackage
+43:> Task :app:mergeExtDexRelease
+44:> Task :app:mergeReleaseArtProfile
+45:> Task :app:mergeReleaseShaders
+46:> Task :app:compileReleaseShaders NO-SOURCE
+47:> Task :app:generateReleaseAssets UP-TO-DATE
+48:> Task :app:mergeReleaseAssets
+49:> Task :app:compressReleaseAssets
+50:> Task :app:extractReleaseVersionControlInfo
+51:> Task :app:collectReleaseDependencies
+52:> Task :app:processReleaseResources
+53:> Task :app:sdkReleaseDependencyData
+54:> Task :app:validateSigningRelease
+55:> Task :app:writeReleaseAppMetadata
+56:> Task :app:writeReleaseSigningConfigVersions
+57:> Task :app:optimizeReleaseResources
+58:> Task :app:compileReleaseKotlin
+59:> Task :app:compileReleaseJavaWithJavac
+60:> Task :app:dexBuilderRelease
+61:> Task :app:mergeReleaseGlobalSynthetics
+62:> Task :app:processReleaseJavaRes
+63:> Task :app:mergeReleaseJavaResource
+64:> Task :app:mergeDexRelease
+65:> Task :app:compileReleaseArtProfile
+66:> Task :app:packageRelease
+67:> Task :app:createReleaseApkListingFileRedirect
+68:> Task :app:assembleRelease
