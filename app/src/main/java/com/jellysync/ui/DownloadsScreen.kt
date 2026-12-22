@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.ContextThemeWrapper
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -51,9 +53,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.mediarouter.app.MediaRouteButton
+import com.google.android.gms.cast.framework.CastButtonFactory
+import com.jellysync.cast.CastSupport
 import coil.compose.AsyncImage
 import com.jellysync.data.Download
 import com.jellysync.data.DownloadStatus
@@ -93,10 +99,15 @@ fun DownloadsScreen() {
         modifier = Modifier.fillMaxSize(),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
-            ScreenTitle(
-                "On this tablet",
-                "${movies.size} movies · $episodeCount episodes · ${formatBytes(used)} used · ${formatBytes(free)} free",
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f)) {
+                    ScreenTitle(
+                        "On this tablet",
+                        "${movies.size} movies · $episodeCount episodes · ${formatBytes(used)} used · ${formatBytes(free)} free",
+                    )
+                }
+                CastButton()
+            }
         }
         item(span = { GridItemSpan(maxLineSpan) }) { SyncCard(sync, last) }
         item(span = { GridItemSpan(maxLineSpan) }) { BackgroundBanner() }
@@ -126,6 +137,26 @@ fun DownloadsScreen() {
             items(movies, key = { it.id }) { MovieCard(it) }
         }
     }
+}
+
+/** Connect to a TV first; anything you then open plays there. */
+@Composable
+private fun CastButton() {
+    val context = LocalContext.current
+    val available = remember { CastSupport.context(context) != null }
+    if (!available) return
+    AndroidView(
+        factory = { ctx ->
+            val button = MediaRouteButton(ContextThemeWrapper(ctx, androidx.appcompat.R.style.Theme_AppCompat))
+            try {
+                CastButtonFactory.setUpMediaRouteButton(ctx.applicationContext, button)
+            } catch (e: Exception) {
+                // Cast not available
+            }
+            button
+        },
+        modifier = Modifier.size(56.dp),
+    )
 }
 
 @Composable

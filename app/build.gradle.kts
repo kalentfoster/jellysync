@@ -92,6 +92,12 @@ dependencies {
     // Extra audio decoders (DTS, TrueHD, etc.) built by the Jellyfin team
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.6.1+1")
 
+    // Google Cast (Chromecast / Google TV / TVs with Chromecast built in)
+    implementation("androidx.media3:media3-cast:1.6.1")
+    implementation("com.google.android.gms:play-services-cast-framework:21.5.0")
+    implementation("androidx.mediarouter:mediarouter:1.7.0")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("io.coil-kt:coil-compose:2.7.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
